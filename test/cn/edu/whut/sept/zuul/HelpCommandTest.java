@@ -46,7 +46,7 @@ class HelpCommandTest
                 + "around at the university.\n"
                 + "\n"
                 + "Your command words are:\n"
-                + "go  quit  help  \n";
+                + "go  look  help  quit  \n";
         String actual = captured.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
         assertEquals(expected, actual);
     }

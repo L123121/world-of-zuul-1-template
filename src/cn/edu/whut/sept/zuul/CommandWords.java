@@ -30,8 +30,9 @@ public class CommandWords
     {
         commands = new LinkedHashMap<>();
         commands.put("go", new GoCommand());
-        commands.put("quit", new QuitCommand());
+        commands.put("look", new LookCommand());
         commands.put("help", new HelpCommand(this));
+        commands.put("quit", new QuitCommand());
     }
 
     /**
