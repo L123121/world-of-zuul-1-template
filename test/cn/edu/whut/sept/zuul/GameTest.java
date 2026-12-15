@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -121,5 +122,16 @@ class GameTest
         game.play();
 
         assertTrue(output().contains("Items: notes(1kg)"));
+    }
+
+    @Test
+    void playerStartsOutsideAndSharesCurrentRoom()
+    {
+        Game game = new Game();
+
+        assertSame(game.getCurrentRoom(), game.getPlayer().getCurrentRoom());
+        assertEquals("outside the main entrance of the university",
+                game.getCurrentRoom().getShortDescription());
+        assertEquals("freshman", game.getPlayer().getName());
     }
 }

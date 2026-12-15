@@ -13,13 +13,16 @@ package cn.edu.whut.sept.zuul;
  * 命令的分派由 {@link Command} 的子类完成：主循环只负责取得命令并调用
  * {@link Command#execute(Game)}，不再按命令词逐个判断。
  *
+ * 玩家状态（所在房间、随身背包与负重上限）由 {@link Player} 保存，
+ * 命令对象通过 {@link #getPlayer()} 访问。
+ *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
  */
 public class Game
 {
     private Parser parser;
-    private Room currentRoom;
+    private Player player;
 
     /**
      * 创建游戏并初始化内部数据和解析器.
@@ -66,7 +69,7 @@ public class Game
         lab.addItem(new Item("monitor", "a heavy CRT monitor", 8));
         office.addItem(new Item("textbook", "a worn textbook on software engineering", 4));
 
-        currentRoom = outside;  // start game outside
+        player = new Player("freshman", outside);  // start game outside
     }
 
     /**
@@ -97,7 +100,7 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getCurrentRoom().getLongDescription());
     }
 
     /**
@@ -106,7 +109,7 @@ public class Game
      */
     public Room getCurrentRoom()
     {
-        return currentRoom;
+        return player.getCurrentRoom();
     }
 
     /**
@@ -115,6 +118,15 @@ public class Game
      */
     public void setCurrentRoom(Room room)
     {
-        currentRoom = room;
+        player.setCurrentRoom(room);
+    }
+
+    /**
+     * 获取当前玩家对象.
+     * @return 玩家对象.
+     */
+    public Player getPlayer()
+    {
+        return player;
     }
 }
