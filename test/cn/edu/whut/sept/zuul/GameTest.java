@@ -1,0 +1,114 @@
+package cn.edu.whut.sept.zuul;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * 集成测试游戏主循环：脚本化输入下命令的分派、状态变化与退出流程。
+ */
+class GameTest
+{
+    private InputStream originalIn;
+    private PrintStream originalOut;
+    private ByteArrayOutputStream captured;
+
+    @BeforeEach
+    void setUp()
+    {
+        originalIn = System.in;
+        originalOut = System.out;
+        captured = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+    }
+
+    @AfterEach
+    void tearDown()
+    {
+        System.setIn(originalIn);
+        System.setOut(originalOut);
+    }
+
+    private Game gameWithInput(String input)
+    {
+        System.setIn(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)));
+        return new Game();
+    }
+
+    private String output()
+    {
+        return captured.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
+    }
+
+    @Test
+    void playMovesPlayerAndEndsOnQuit()
+    {
+        Game game = gameWithInput("go east\nquit\n");
+
+        game.play();
+
+        assertEquals("in a lecture theater", game.getCurrentRoom().getShortDescription());
+        String out = output();
+        assertTrue(out.contains("Welcome to the World of Zuul!"));
+        assertTrue(out.contains("You are outside the main entrance of the university."));
+        assertTrue(out.contains("You are in a lecture theater."));
+        assertTrue(out.contains("Thank you for playing.  Good bye."));
+    }
+
+    @Test
+    void unknownCommandKeepsGameRunning()
+    {
+        Game game = gameWithInput("dance\nquit\n");
+
+        game.play();
+
+        String out = output();
+        assertTrue(out.contains("I don't know what you mean..."));
+        assertTrue(out.contains("Thank you for playing.  Good bye."));
+    }
+
+    @Test
+    void quitWithExtraWordDoesNotEndGame()
+    {
+        Game game = gameWithInput("quit now\nquit\n");
+
+        game.play();
+
+        String out = output();
+        assertTrue(out.contains("Quit what?"));
+        assertTrue(out.contains("Thank you for playing.  Good bye."));
+    }
+
+    @Test
+    void helpCommandListsAllWordsDuringPlay()
+    {
+        Game game = gameWithInput("help\nquit\n");
+
+        game.play();
+
+        assertTrue(output().contains("Your command words are:\ngo  quit  help  \n"));
+    }
+
+    @Test
+    void failedMoveLeavesPlayerInPlace()
+    {
+        Game game = gameWithInput("go north\ngo\nquit\n");
+
+        game.play();
+
+        assertEquals("outside the main entrance of the university",
+                game.getCurrentRoom().getShortDescription());
+        String out = output();
+        assertTrue(out.contains("There is no door!"));
+        assertTrue(out.contains("Go where?"));
+    }
+}
