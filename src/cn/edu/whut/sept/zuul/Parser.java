@@ -6,7 +6,8 @@ import java.util.Scanner;
  * 命令解析器。
  * <p>
  * 负责从标准输入读取一行文本，按空白字符切分为命令词与第二个词，
- * 校验命令词是否合法，并构造出供主控类执行的 {@link Command} 对象。
+ * 在命令词表中查找对应的 {@link Command} 对象并填入第二个词；
+ * 命令词无法识别时返回 {@link UnknownCommand} 实例。
  * </p>
  *
  * @author Michael Kölling and David J. Barnes
@@ -15,7 +16,7 @@ import java.util.Scanner;
  */
 public class Parser
 {
-    /** 合法命令词表，用于校验输入的第一个词 */
+    /** 合法命令词表，用于按命令词查找命令对象 */
     private CommandWords commands;
 
     /** 标准输入读取器，每次解析读取一行 */
@@ -34,11 +35,11 @@ public class Parser
      * 读取并解析用户输入的一行命令。
      * <p>
      * 处理流程：先输出提示符，读取一行文本，按空白切分为最多两个词；
-     * 若第一个词在命令词表中，则以其构造命令对象，否则以 {@code null}
-     * 作为命令词，使主控类能够识别出无法理解的输入。
+     * 以第一个词在命令词表中查找命令对象，找到则填入第二个词后返回，
+     * 否则返回 {@link UnknownCommand} 实例，使主控循环能够提示用户重新输入。
      * </p>
      *
-     * @return 解析得到的命令对象，命令词无法识别时其 commandWord 为 {@code null}
+     * @return 解析得到的命令对象；命令词无法识别时为 {@link UnknownCommand} 实例
      */
     public Command getCommand()
     {
@@ -58,12 +59,12 @@ public class Parser
             }
         }
 
-        if(commands.isCommand(word1)) {
-            return new Command(word1, word2);
+        Command command = commands.get(word1);
+        if(command == null) {
+            return new UnknownCommand();
         }
-        else {
-            return new Command(null, word2);
-        }
+        command.setSecondWord(word2);
+        return command;
     }
 
     /**
