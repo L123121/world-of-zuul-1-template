@@ -32,6 +32,7 @@ public class CommandWords
         commands.put("go", new GoCommand());
         commands.put("look", new LookCommand());
         commands.put("take", new TakeCommand());
+        commands.put("drop", new DropCommand());
         commands.put("help", new HelpCommand(this));
         commands.put("quit", new QuitCommand());
     }

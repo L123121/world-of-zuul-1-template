@@ -97,7 +97,7 @@ class GameTest
 
         game.play();
 
-        assertTrue(output().contains("Your command words are:\ngo  look  take  help  quit  \n"));
+        assertTrue(output().contains("Your command words are:\ngo  look  take  drop  help  quit  \n"));
     }
 
     @Test
