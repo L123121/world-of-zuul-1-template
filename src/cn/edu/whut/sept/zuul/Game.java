@@ -90,6 +90,24 @@ public class Game
     }
 
     /**
+     * 获取玩家当前所在的房间.
+     * @return 当前房间对象.
+     */
+    public Room getCurrentRoom()
+    {
+        return currentRoom;
+    }
+
+    /**
+     * 设置玩家当前所在的房间.
+     * @param room 目标房间对象.
+     */
+    public void setCurrentRoom(Room room)
+    {
+        currentRoom = room;
+    }
+
+    /**
      * 执行用户输入的游戏指令.
      * @param command 待处理的游戏指令，由解析器从用户输入内容生成.
      * @return 如果执行的是游戏结束指令，则返回true，否则返回false.
