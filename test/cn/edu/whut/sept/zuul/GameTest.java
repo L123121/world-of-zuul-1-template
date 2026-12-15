@@ -97,7 +97,7 @@ class GameTest
 
         game.play();
 
-        assertTrue(output().contains("Your command words are:\ngo  look  take  drop  help  quit  \n"));
+        assertTrue(output().contains("Your command words are:\ngo  look  take  drop  items  help  quit  \n"));
     }
 
     @Test
@@ -133,5 +133,20 @@ class GameTest
         assertEquals("outside the main entrance of the university",
                 game.getCurrentRoom().getShortDescription());
         assertEquals("freshman", game.getPlayer().getName());
+    }
+
+    @Test
+    void takeItemsDropFlowDuringPlay()
+    {
+        Game game = gameWithInput("take umbrella\nitems\ngo east\ndrop umbrella\nlook\nquit\n");
+
+        game.play();
+
+        String out = output();
+        assertTrue(out.contains("You pick up the umbrella(2kg)."));
+        assertTrue(out.contains("Items in this room: (none)"));
+        assertTrue(out.contains("Total: 2/10kg"));
+        assertTrue(out.contains("You drop the umbrella(2kg)."));
+        assertTrue(out.contains("Items: notes(1kg) umbrella(2kg)"));
     }
 }
