@@ -7,8 +7,8 @@ package cn.edu.whut.sept.zuul;
  *
  * 如果想开始执行这个游戏，用户需要创建Game类的一个实例并调用“play”方法。
  *
- * Game类的实例将创建并初始化所有其他类:它创建所有房间，并将它们连接成迷宫；它创建解析器
- * 接收用户输入，将输入解析为命令对象后交给对应的命令子类执行。
+ * Game类的实例将创建并初始化所有其他类:它创建所有房间，并将它们连接成迷宫，在房间中放置物品；
+ * 它创建解析器接收用户输入，将输入解析为命令对象后交给对应的命令子类执行。
  *
  * 命令的分派由 {@link Command} 的子类完成：主循环只负责取得命令并调用
  * {@link Command#execute(Game)}，不再按命令词逐个判断。
@@ -31,7 +31,7 @@ public class Game
     }
 
     /**
-     * 创建所有房间对象并连接其出口用以构建迷宫.
+     * 创建所有房间对象、连接其出口并在房间内放置物品，用以构建迷宫.
      */
     private void createRooms()
     {
@@ -57,6 +57,14 @@ public class Game
         lab.setExit("east", office);
 
         office.setExit("west", lab);
+
+        // place items in the rooms
+        outside.addItem(new Item("umbrella", "a black umbrella someone left behind", 2));
+        theater.addItem(new Item("notes", "a stack of lecture notes", 1));
+        pub.addItem(new Item("beer", "a pint of campus ale", 1));
+        lab.addItem(new Item("keyboard", "a mechanical keyboard", 3));
+        lab.addItem(new Item("monitor", "a heavy CRT monitor", 8));
+        office.addItem(new Item("textbook", "a worn textbook on software engineering", 4));
 
         currentRoom = outside;  // start game outside
     }

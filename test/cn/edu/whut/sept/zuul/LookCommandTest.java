@@ -51,17 +51,17 @@ class LookCommandTest
         String out = output();
         assertTrue(out.startsWith("You are outside the main entrance of the university.\n"));
         assertTrue(out.contains("Exits:"));
-        assertFalse(out.contains("Items:"));
+        assertTrue(out.contains("Items: umbrella(2kg)"));
     }
 
     @Test
-    void lookIncludesItemsInCurrentRoom()
+    void lookIncludesItemsAddedToCurrentRoom()
     {
-        game.getCurrentRoom().addItem(new Item("umbrella", "a black umbrella", 2));
+        game.getCurrentRoom().addItem(new Item("lantern", "a rusty lantern", 1));
 
         assertFalse(command.execute(game));
 
-        assertTrue(output().contains("Items: umbrella(2kg)"));
+        assertTrue(output().contains("Items: umbrella(2kg) lantern(1kg)"));
     }
 
     @Test

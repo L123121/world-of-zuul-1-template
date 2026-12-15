@@ -60,6 +60,7 @@ class GameTest
         String out = output();
         assertTrue(out.contains("Welcome to the World of Zuul!"));
         assertTrue(out.contains("You are outside the main entrance of the university."));
+        assertTrue(out.contains("Items: umbrella(2kg)"));
         assertTrue(out.contains("You are in a lecture theater."));
         assertTrue(out.contains("Thank you for playing.  Good bye."));
     }
@@ -110,5 +111,15 @@ class GameTest
         String out = output();
         assertTrue(out.contains("There is no door!"));
         assertTrue(out.contains("Go where?"));
+    }
+
+    @Test
+    void lookShowsCurrentRoomItemsDuringPlay()
+    {
+        Game game = gameWithInput("go east\nlook\nquit\n");
+
+        game.play();
+
+        assertTrue(output().contains("Items: notes(1kg)"));
     }
 }
