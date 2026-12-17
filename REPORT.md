@@ -315,3 +315,175 @@ finished = command.execute(this);
 运行 `mvn test`，30 个用例全部通过（`Tests run: 30, Failures: 0, Errors: 0, Skipped: 0`）。
 
 对应提交：`db4de19`（增加房间存取方法）→ `9b0f0f4`（命令类层次结构重构）→ `6c70beb`、`1040244`（单元测试）。
+
+## 三、功能扩充
+
+在第二章命令类层次结构的基础上，按 README 任务 4 的候选清单完成 4 项功能扩充：
+
+| 序号 | 功能 | 对应候选清单 | 新增/修改类 | 新增命令 |
+|---|---|---|---|---|
+| 1 | 房间可存放任意数量物品，查看物品信息 | 候选 1 | `Item`、`Room` | `look` |
+| 2 | 独立 `Player` 类、背包与负重上限 | 候选 5 | `Player`、`Game` | `take`、`drop`、`items` |
+| 3 | 逐层回退的 `back` 命令 | 候选 3 | `Game`（历史栈） | `back` |
+| 4 | 魔法饼干与 `eat` 命令 | 候选 5 | `Edible`、`MagicCookie` | `eat` |
+
+### 3.1 功能一：物品系统与 `look` 命令
+
+**设计**
+
+- `Item`：不可变的三属性对象——名称 `name`、描述 `description`、重量 `weight`（千克）。构造时校验名称非空、重量非负；`toString()` 输出 `cookie(1kg)` 形式，供清单展示。
+- `Room`：新增 `items` 列表（`ArrayList<Item>`），提供 `addItem` / `findItem(name)` / `removeItem(name)` / `getItems()` / `getTotalWeight()`。`getItems()` 返回 `Collections.unmodifiableList` 只读视图，防止外部绕过 `Room` 直接改动物品。`getLongDescription()` 在房间有物品时追加一行 `Items: ...`，空房间的输出与原版完全一致。
+- `LookCommand`：输出当前房间的完整描述；不接受第二个词（`Look what?`）。
+- `Game.createRooms()` 放置 6 件物品：室外雨伞 2kg、教室笔记 1kg、酒吧啤酒 1kg、机房键盘 3kg + 显示器 8kg、办公室教材 4kg。
+
+**运行效果**
+
+```text
+> look
+You are in a lecture theater.
+Exits: west
+Items: notes(1kg)
+```
+
+### 3.2 功能二：`Player`、`take` / `drop` / `items` 与负重上限
+
+**设计**
+
+- `Player`：保存姓名、当前所在房间、背包（`List<Item>`）与负重上限（`DEFAULT_MAX_WEIGHT = 10` kg）。核心规则集中在 `canCarry(item)`：`getCarriedWeight() + item.getWeight() <= maxWeight`，恰好等于上限也允许。
+- `Game` 由直接持有 `currentRoom` 改为持有 `Player`：`getCurrentRoom()` / `setCurrentRoom()` 委托给玩家，新增 `getPlayer()` 供命令访问背包状态。这样「玩家在哪、带了什么」统一归 `Player` 管理。
+- `take`：第二个词为物品名。依次检查：未给名称（`Take what?`）→ 当前房间没有该物品（`There is no X here.`）→ 超重（`You cannot carry any more: X weighs Nkg, and you are already carrying a/bkg.`）→ 成功则从房间移除、放入背包（`You pick up the X.`）。
+- `drop`：把背包中的物品放回当前房间；未携带时提示 `You are not carrying X.`。
+- `items`：先列当前房间物品（`名称(重量) - 描述`）与 `Total weight here: Nkg`，再列背包内容与 `Total: 当前负重/上限kg`。
+
+**运行效果**
+
+```text
+> take umbrella
+You pick up the umbrella(2kg).
+> items
+Items in this room: (none)
+Total weight here: 0kg
+You are carrying:
+  umbrella(2kg) - a black umbrella someone left behind
+Total: 2/10kg
+```
+
+### 3.3 功能三：`back` 命令（逐层回退）
+
+- 候选 2 的简单做法只记录「上一个房间」一个变量，回退一次后信息就丢了；这里按候选 3 用栈保存完整路径。
+- `Game` 新增 `Deque<Room> history`（`ArrayDeque`）与 `moveTo(Room)` / `goBack()`：`moveTo` 在移动前把原房间 `push` 入栈；`goBack` 在栈空（已在起点）时返回 `null`，否则 `pop` 并回到该房间。`setCurrentRoom` 保留为「不记历史」的直设接口。
+- `GoCommand` 的移动改走 `game.moveTo(nextRoom)`，因此只有真正的 `go` 移动才会留下历史。
+- `BackCommand`：连续使用可逐层回退直至起点；已在起点时提示 `You are already at the start; there is nowhere to go back to.`；带第二个词提示 `Back takes no argument.`。
+
+**运行效果**
+
+```text
+> go south
+You are in a computing lab.
+...
+> go east
+You are in the computing admin office.
+...
+> back
+You retrace your steps.
+You are in a computing lab.
+...
+> back
+You retrace your steps.
+You are outside the main entrance of the university.
+...
+> back
+You are already at the start; there is nowhere to go back to.
+```
+
+### 3.4 功能四：魔法饼干与 `eat` 命令
+
+- `Edible` 接口约定两件事：`getWeightBonus()`（吃掉后增加的负重上限）与 `getEatMessage()`（提示语）。命令层只依赖接口，不依赖具体食物类型。
+- `MagicCookie extends Item implements Edible`：名 `cookie`、重 1kg、吃掉后上限 +5kg，放在办公室（`office.addItem(new MagicCookie())`）。
+- `EatCommand`：先查背包，再查当前房间地面——**地上的食物可以直接吃**。若只允许吃背包里的东西，会出现死结：负重已满（10/10）→ 拿不起饼干 → 吃不到 → 上限永远提不上去。允许直接吃地面物品后，玩家满载也能吃掉饼干把上限提到 15kg。
+- 非 `Edible` 物品提示 `X is not edible.`；找不到提示 `You cannot find any X here.`；成功后输出提示语与 `Your carrying capacity is now 15kg.`。
+
+**运行效果（负重 10/10 时吃地上的饼干）**
+
+```text
+> eat cookie
+You eat the magic cookie. A warm feeling spreads through you.
+Your carrying capacity is now 15kg.
+```
+
+### 3.5 扩充后的命令与类图
+
+最终共 9 条命令：`go`、`back`、`look`、`take`、`drop`、`items`、`eat`、`help`、`quit`。
+
+```mermaid
+classDiagram
+    class Command {
+        <<abstract>>
+        +execute(Game game)* boolean
+    }
+    Command <|-- GoCommand
+    Command <|-- BackCommand
+    Command <|-- LookCommand
+    Command <|-- TakeCommand
+    Command <|-- DropCommand
+    Command <|-- ItemsCommand
+    Command <|-- EatCommand
+    Command <|-- HelpCommand
+    Command <|-- QuitCommand
+    Command <|-- UnknownCommand
+
+    class Room {
+        -List~Item~ items
+        +addItem(Item item)
+        +findItem(String name) Item
+        +removeItem(String name) Item
+        +getItems() List~Item~
+        +getTotalWeight() int
+    }
+    class Item {
+        -String name
+        -String description
+        -int weight
+    }
+    class Edible {
+        <<interface>>
+        +getWeightBonus() int
+        +getEatMessage() String
+    }
+    class MagicCookie {
+        +BONUS_WEIGHT int$
+        +getWeightBonus() int
+        +getEatMessage() String
+    }
+    class Player {
+        -Room currentRoom
+        -List~Item~ inventory
+        -int maxWeight
+        +canCarry(Item item) boolean
+        +take(Item item) boolean
+        +drop(String name) Item
+        +describeInventory() String
+    }
+    class Game {
+        -Parser parser
+        -Player player
+        -Deque~Room~ history
+        +moveTo(Room room)
+        +goBack() Room
+        +getPlayer() Player
+    }
+
+    Edible <|.. MagicCookie : 实现
+    Item <|-- MagicCookie : 继承
+    Room o-- Item : 地面物品
+    Player o-- Item : 背包物品
+    Player --> Room : 所在房间
+    Game *-- Player : 持有
+    Game --> Room : 历史栈/当前房间
+    CommandWords o-- Command : 注册
+    Command ..> Game : execute 参数
+```
+
+### 3.6 新增命令的成本
+
+加入 `back`、`eat` 时只需两步：新建子类（各约 40~70 行，含注释），并在 `CommandWords` 构造器中加一行 `commands.put("back", new BackCommand())`。`Parser`、`Command` 自第二章重构后未再修改，`Game` 只在提供新状态（物品、玩家、历史栈）时改动，验证了第二章「新增命令无需修改主控分派逻辑」的重构收益。
