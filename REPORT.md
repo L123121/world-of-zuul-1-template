@@ -487,3 +487,58 @@ classDiagram
 ### 3.6 新增命令的成本
 
 加入 `back`、`eat` 时只需两步：新建子类（各约 40~70 行，含注释），并在 `CommandWords` 构造器中加一行 `commands.put("back", new BackCommand())`。`Parser`、`Command` 自第二章重构后未再修改，`Game` 只在提供新状态（物品、玩家、历史栈）时改动，验证了第二章「新增命令无需修改主控分派逻辑」的重构收益。
+
+## 四、单元测试
+
+### 4.1 测试策略
+
+- 使用 JUnit 5（`junit-jupiter` 5.11.4）与 Maven Surefire 3.5.2，测试源码位于 `test/`（与 `src/` 同包 `cn.edu.whut.sept.zuul`），`mvn test` 一键运行。
+- 命令类测试统一用 `System.setOut` 重定向到 `ByteArrayOutputStream`，捕获并断言终端输出；`Parser` 与整局流程测试另外用 `System.setIn` 喂入脚本化输入，测后恢复标准流。
+- 输出断言前把 `\r\n` 统一为 `\n`，避免 Windows 换行符造成误报。
+- 状态类测试（`Item`、`Room`、`Player`、`Game` 的历史栈）直接断言对象状态：物品归属、负重数值、当前房间、背包内容。
+- 边界与异常：负重恰好等于上限允许、超过上限拒绝且状态不变；名称为空/重量为负抛 `IllegalArgumentException`；`getItems()` / `getInventory()` 只读视图抛 `UnsupportedOperationException`；解析器「第二个词」不跨命令残留；`back` 在起点与走到深层后的行为。
+
+### 4.2 测试清单
+
+18 个测试类、95 个用例：
+
+| 测试类 | 用例数 | 覆盖内容 |
+|---|---|---|
+| `ItemTest` | 5 | 属性读取、空名称/负重量校验、零重量合法、展示格式 |
+| `RoomTest` | 10 | 物品增删查、总重、只读视图、长描述格式（空/非空）、出口查询 |
+| `PlayerTest` | 11 | 初始状态、拾取/丢弃、恰好满负重、超重拒绝、提升上限、只读背包、描述文本 |
+| `MagicCookieTest` | 3 | 物品属性、`Edible` 约定与增量值、进食提示 |
+| `CommandTest` | 3 | `Command` 基类第二个词存取与清空 |
+| `GoCommandTest` | 5 | 缺方向、无出口、移动成功、连续移动、重置残留 |
+| `LookCommandTest` | 4 | 房间描述、物品清单、拒绝多余词、移动后查看新房间 |
+| `TakeCommandTest` | 6 | 缺参数、物品不存在、成功转移、超重拒绝、恰好上限、跨房间不可拾取 |
+| `DropCommandTest` | 4 | 缺参数、未携带、放回当前房间、在另一房间丢弃 |
+| `ItemsCommandTest` | 4 | 房间+空背包、取走后的空房间、多物品与总重、拒绝多余词 |
+| `BackCommandTest` | 4 | 起点边界、单步回退、多步逐层回退、拒绝多余词 |
+| `EatCommandTest` | 6 | 缺参数、找不到、非食物、吃背包里的饼干、吃地上饼干、负重满时吃地面饼干 |
+| `HelpCommandTest` | 1 | 帮助信息与命令词列表完整输出 |
+| `QuitCommandTest` | 3 | 退出判定、带参数提示、重置后再退出 |
+| `UnknownCommandTest` | 2 | 未知命令提示、第二个词不影响行为 |
+| `CommandWordsTest` | 4 | 已注册词映射到对应子类、未注册/null 返回 null、`showAll` 顺序 |
+| `ParserTest` | 7 | 各类输入的解析结果、未知词与空行、第二个词不残留、多余词忽略 |
+| `GameTest` | 13 | 整局主循环集成测试（见 4.3） |
+
+### 4.3 集成测试与断言维护
+
+`GameTest` 用脚本化输入驱动整局 `Game.play()`，覆盖：移动后退出、未知命令不中断、`quit now` 不退出、`help` 输出、移动失败原地不动、`look` 查看物品、玩家初始与当前房间一致、`take → items → go → drop → look` 全流程、历史栈单步/多步回退、`setCurrentRoom` 不记历史、整局 `back` 回退到起点、到办公室吃饼干提升上限并反映在 `items` 输出中。
+
+开发过程中「改代码后旧测试变红」的情况都定位了原因并同步更新断言：
+
+1. 地图放置物品后，`LookCommandTest` 中「房间无物品」的旧断言不再成立 → 改为断言新的 `Items: umbrella(2kg)` 输出，并用追加物品验证清单顺序；
+2. 增加 `look` / `take` / `drop` / `items` / `back` / `eat` 命令后，`CommandWordsTest` / `HelpCommandTest` / `GameTest` 中 `help` 命令词顺序的断言随注册顺序同步更新。
+
+### 4.4 运行结果
+
+`mvn test`：
+
+```text
+Tests run: 95, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+```
+
+`javadoc` 生成全部类的 API 文档，零警告。对应提交：`6c70beb`、`1040244`（命令重构阶段的测试）以及各功能提交中随功能一起加入的测试。
