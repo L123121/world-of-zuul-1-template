@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -148,5 +149,50 @@ class GameTest
         assertTrue(out.contains("Total: 2/10kg"));
         assertTrue(out.contains("You drop the umbrella(2kg)."));
         assertTrue(out.contains("Items: notes(1kg) umbrella(2kg)"));
+    }
+
+    @Test
+    void moveToRecordsHistoryAndGoBackReturnsToPreviousRoom()
+    {
+        Game game = new Game();
+        Room outside = game.getCurrentRoom();
+        Room lab = outside.getExit("south");
+
+        game.moveTo(lab);
+        assertSame(lab, game.getCurrentRoom());
+
+        assertSame(outside, game.goBack());
+        assertSame(outside, game.getCurrentRoom());
+        assertNull(game.goBack());
+    }
+
+    @Test
+    void goBackCanRetraceMultipleSteps()
+    {
+        Game game = new Game();
+        Room outside = game.getCurrentRoom();
+        Room lab = outside.getExit("south");
+        Room office = lab.getExit("east");
+
+        game.moveTo(lab);
+        game.moveTo(office);
+
+        assertSame(lab, game.goBack());
+        assertSame(outside, game.goBack());
+        assertNull(game.goBack());
+        assertSame(outside, game.getCurrentRoom());
+    }
+
+    @Test
+    void setCurrentRoomDoesNotRecordHistory()
+    {
+        Game game = new Game();
+        Room lab = game.getCurrentRoom().getExit("south");
+
+        game.setCurrentRoom(lab);
+
+        assertSame(lab, game.getCurrentRoom());
+        assertNull(game.goBack());
+        assertSame(lab, game.getCurrentRoom());
     }
 }

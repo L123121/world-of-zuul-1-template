@@ -1,5 +1,8 @@
 package cn.edu.whut.sept.zuul;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
+
 /**
  * 该类是“World-of-Zuul”应用程序的主类。
  * 《World of Zuul》是一款简单的文本冒险游戏。用户可以在一些房间组成的迷宫中探险。
@@ -14,7 +17,8 @@ package cn.edu.whut.sept.zuul;
  * {@link Command#execute(Game)}，不再按命令词逐个判断。
  *
  * 玩家状态（所在房间、随身背包与负重上限）由 {@link Player} 保存，
- * 命令对象通过 {@link #getPlayer()} 访问。
+ * 命令对象通过 {@link #getPlayer()} 访问。玩家的移动路径记录在历史栈中，
+ * 供 {@code back} 命令逐层回退。
  *
  * @author  Michael Kölling and David J. Barnes
  * @version 1.0
@@ -23,12 +27,14 @@ public class Game
 {
     private Parser parser;
     private Player player;
+    private final Deque<Room> history;
 
     /**
-     * 创建游戏并初始化内部数据和解析器.
+     * 创建游戏，初始化房间、玩家、移动历史与解析器.
      */
     public Game()
     {
+        history = new ArrayDeque<>();
         createRooms();
         parser = new Parser();
     }
@@ -113,12 +119,40 @@ public class Game
     }
 
     /**
-     * 设置玩家当前所在的房间.
+     * 直接设置玩家当前所在的房间，不记录移动历史.
+     * <p>
+     * 普通移动应调用 {@link #moveTo(Room)} 以保留 back 回退能力；
+     * 本方法仅供不需要回退的场景使用.
+     * </p>
      * @param room 目标房间对象.
      */
     public void setCurrentRoom(Room room)
     {
         player.setCurrentRoom(room);
+    }
+
+    /**
+     * 将玩家移动到目标房间，并把原房间压入移动历史栈.
+     * @param room 目标房间对象.
+     */
+    public void moveTo(Room room)
+    {
+        history.push(player.getCurrentRoom());
+        player.setCurrentRoom(room);
+    }
+
+    /**
+     * 沿移动历史栈回退到上一个房间.
+     * @return 回退后所在的房间；已在起点（历史为空）时返回 {@code null}.
+     */
+    public Room goBack()
+    {
+        if (history.isEmpty()) {
+            return null;
+        }
+        Room previous = history.pop();
+        player.setCurrentRoom(previous);
+        return previous;
     }
 
     /**
