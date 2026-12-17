@@ -40,6 +40,7 @@ class CommandWordsTest
     void getReturnsCommandObjectForRegisteredWord()
     {
         assertInstanceOf(GoCommand.class, words.get("go"));
+        assertInstanceOf(BackCommand.class, words.get("back"));
         assertInstanceOf(LookCommand.class, words.get("look"));
         assertInstanceOf(TakeCommand.class, words.get("take"));
         assertInstanceOf(DropCommand.class, words.get("drop"));
@@ -67,6 +68,6 @@ class CommandWordsTest
         words.showAll();
 
         String output = captured.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
-        assertEquals("go  look  take  drop  items  help  quit  \n", output);
+        assertEquals("go  back  look  take  drop  items  help  quit  \n", output);
     }
 }

@@ -98,7 +98,7 @@ class GameTest
 
         game.play();
 
-        assertTrue(output().contains("Your command words are:\ngo  look  take  drop  items  help  quit  \n"));
+        assertTrue(output().contains("Your command words are:\ngo  back  look  take  drop  items  help  quit  \n"));
     }
 
     @Test
@@ -194,5 +194,20 @@ class GameTest
         assertSame(lab, game.getCurrentRoom());
         assertNull(game.goBack());
         assertSame(lab, game.getCurrentRoom());
+    }
+
+    @Test
+    void backCommandRetracesStepsDuringPlay()
+    {
+        Game game = gameWithInput("go south\ngo east\nback\nback\nback\nquit\n");
+
+        game.play();
+
+        assertEquals("outside the main entrance of the university",
+                game.getCurrentRoom().getShortDescription());
+        String out = output();
+        assertTrue(out.contains("You retrace your steps."));
+        assertTrue(out.contains("You are in a computing lab."));
+        assertTrue(out.contains("You are already at the start; there is nowhere to go back to."));
     }
 }

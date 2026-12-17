@@ -30,6 +30,7 @@ public class CommandWords
     {
         commands = new LinkedHashMap<>();
         commands.put("go", new GoCommand());
+        commands.put("back", new BackCommand());
         commands.put("look", new LookCommand());
         commands.put("take", new TakeCommand());
         commands.put("drop", new DropCommand());
