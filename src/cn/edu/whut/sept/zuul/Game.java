@@ -74,6 +74,7 @@ public class Game
         lab.addItem(new Item("keyboard", "a mechanical keyboard", 3));
         lab.addItem(new Item("monitor", "a heavy CRT monitor", 8));
         office.addItem(new Item("textbook", "a worn textbook on software engineering", 4));
+        office.addItem(new MagicCookie());
 
         player = new Player("freshman", outside);  // start game outside
     }

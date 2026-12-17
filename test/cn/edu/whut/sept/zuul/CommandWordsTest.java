@@ -45,6 +45,7 @@ class CommandWordsTest
         assertInstanceOf(TakeCommand.class, words.get("take"));
         assertInstanceOf(DropCommand.class, words.get("drop"));
         assertInstanceOf(ItemsCommand.class, words.get("items"));
+        assertInstanceOf(EatCommand.class, words.get("eat"));
         assertInstanceOf(QuitCommand.class, words.get("quit"));
         assertInstanceOf(HelpCommand.class, words.get("help"));
     }
@@ -68,6 +69,6 @@ class CommandWordsTest
         words.showAll();
 
         String output = captured.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
-        assertEquals("go  back  look  take  drop  items  help  quit  \n", output);
+        assertEquals("go  back  look  take  drop  items  eat  help  quit  \n", output);
     }
 }

@@ -98,7 +98,7 @@ class GameTest
 
         game.play();
 
-        assertTrue(output().contains("Your command words are:\ngo  back  look  take  drop  items  help  quit  \n"));
+        assertTrue(output().contains("Your command words are:\ngo  back  look  take  drop  items  eat  help  quit  \n"));
     }
 
     @Test
@@ -209,5 +209,19 @@ class GameTest
         assertTrue(out.contains("You retrace your steps."));
         assertTrue(out.contains("You are in a computing lab."));
         assertTrue(out.contains("You are already at the start; there is nowhere to go back to."));
+    }
+
+    @Test
+    void eatCookieFromGroundDuringPlayRaisesCapacity()
+    {
+        Game game = gameWithInput("go south\ngo east\neat cookie\nitems\nquit\n");
+
+        game.play();
+
+        String out = output();
+        assertTrue(out.contains("You eat the magic cookie. A warm feeling spreads through you."));
+        assertTrue(out.contains("Your carrying capacity is now 15kg."));
+        assertTrue(out.contains("Total: 0/15kg"));
+        assertNull(game.getCurrentRoom().findItem("cookie"));
     }
 }
