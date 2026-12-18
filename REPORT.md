@@ -542,3 +542,65 @@ BUILD SUCCESS
 ```
 
 `javadoc` 生成全部类的 API 文档，零警告。对应提交：`6c70beb`、`1040244`（命令重构阶段的测试）以及各功能提交中随功能一起加入的测试。
+
+## 五、开发过程与版本管理
+
+### 5.1 仓库与分支模型
+
+- 仓库：`https://github.com/L123121/world-of-zuul-1-template`（由模板仓库 `wutaise/world-of-zuul-1-template` Fork 而来）。
+- 分支：
+  - `master`：默认分支，只通过 Pull Request 合入，保持可运行、可展示最终成果；
+  - `develop`：日常开发分支，所有提交先进入 `develop`，一个任务或一组功能完成后再通过 PR 合入 `master`。
+- 两次 Pull Request：
+  - [PR #1](https://github.com/L123121/world-of-zuul-1-template/pull/1)：任务 1~3（Maven 构建、结构分析与 UML、javadoc 标注、命令分派重构与单元测试），已合并（merge commit `4581da3`）；
+  - [PR #2](https://github.com/L123121/world-of-zuul-1-template/pull/2)：4 项功能扩充、单元测试与 `REPORT.md` 第三~五章（`develop` → `master`）。
+
+### 5.2 提交规范
+
+采用 Conventional Commits 前缀 + 中文摘要 + 要点式正文：
+
+| 前缀 | 用途 |
+|---|---|
+| `chore` | 构建配置 |
+| `docs` | 报告与注释文档 |
+| `refactor` | 不改变行为的重构 |
+| `test` | 单元测试 |
+| `feat` | 新功能 |
+
+每个提交只做一件事，均能编译通过、测试全绿；正文列出关键类/方法与验证结果，便于回溯。
+
+### 5.3 提交记录（23 个开发提交，按时间顺序）
+
+| 阶段 | 日期 | 提交 | 说明 |
+|---|---|---|---|
+| 构建与任务 1 | 12-05 | `2596389` `1aa536d` | Maven/JUnit 配置；REPORT 第一章结构分析 |
+| 任务 2 | 12-05 | `c5a819e` | javadoc 全量标注（零警告） |
+| 任务 3 | 12-15 | `db4de19` `9b0f0f4` | 房间存取方法；命令类层次结构重构 |
+| 任务 3 测试与报告 | 12-15 | `6c70beb` `1040244` `57f2435` | 30 个用例；REPORT 第二章 |
+| 功能一（物品 + look） | 12-15 | `c3d04c5` `748aedb` `621f7c9` `3c1c4ce` | Item → Room 物品容器 → LookCommand → 地图放物品 |
+| 功能二（Player + take/drop/items） | 12-15 | `2994967` `540ca79` `5f3e589` `9c9ea2c` `df2ca4c` | Player → Game 接入 → take → drop → items |
+| 功能三（back） | 12-17 | `9b3a156` `054c728` | 历史栈 moveTo/goBack；BackCommand |
+| 功能四（魔法饼干 + eat） | 12-17 | `4005766` `74d7db4` | Edible/MagicCookie；EatCommand |
+| 报告 | 12-17 | `0b9cdd6` `31a277b` | REPORT 第三、四章 |
+
+> 第五章本节内容作为单独的 `docs` 提交补充，未计入上表。
+
+### 5.4 质量检查
+
+- 每次提交前运行 `mvn test` 确认全部用例通过（定稿时 95 个）；
+- 涉及源码注释变动时运行 `javadoc` 确认零警告；
+- 重构提交（`9b0f0f4`）前后用同一组输入运行游戏并 `diff` 标准输出，确认行为逐字节一致；
+- 大规模改动后在命令行手动试玩关键流程（物品拾取/丢弃、超重提示、吃饼干、回退到起点）。
+
+### 5.5 开发过程中的问题记录
+
+- **命令对象复用导致的状态残留**：`CommandWords` 中每个命令词只创建一个命令对象，`secondWord` 在多条命令间共享。解析器对每次输入都调用 `setSecondWord(word2)`（未提供时写入 `null`），并在 `ParserTest` 中用 `go east` 后接 `go` 的输入序列专门断言第二个词不残留。
+- **地图放物品后旧断言失效**：`LookCommandTest` 原先断言「房间输出不含 Items」，放入初始物品后失败；确认是测试数据变化而非回归，更新断言并新增「追加物品后清单顺序」用例。
+- **吃饼干的死结**：设计 `eat` 时在预演实现中发现「只能吃背包物品 → 负重满拿不起饼干 → 永远吃不到」，改为先查背包、再查地面，并补充 `EatCommandTest.eatCookieFromGroundWhileOverloaded` 固定该场景。
+- **javadoc 隐式构造器警告**：新公共类未写构造器时 javadoc 报「使用不提供注释的默认构造器」，为各命令子类补上带注释的显式构造器后恢复零警告。
+
+### 5.6 过程反思
+
+- 先完成命令类层次结构重构（任务 3），后续 6 个新命令全部按「新建子类 + 注册一行」接入，没有再改动 `Parser` 与 `Command`，重构收益在功能扩充阶段得到验证。
+- 提交粒度按「一个类 / 一个命令一次提交」控制，测试与功能一起提交，保证每个提交都可独立回滚、可单独验证。
+- 仓库的 GitHub Actions 沿用 fork 默认设置未启用，本地以 `mvn test` 与 `javadoc` 作为每次提交的门槛；模板自带的 `linter.yml` 工作流文件保持原样未改动。
