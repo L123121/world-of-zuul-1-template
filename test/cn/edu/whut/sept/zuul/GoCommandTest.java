@@ -68,7 +68,7 @@ class GoCommandTest
         command.setSecondWord("east");
         assertFalse(command.execute(game));
         assertEquals("in a lecture theater", game.getCurrentRoom().getShortDescription());
-        assertEquals("You are in a lecture theater.\nExits: west\n", output());
+        assertEquals("You are in a lecture theater.\nExits: west\nItems: notes(1kg)\n", output());
     }
 
     @Test

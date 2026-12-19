@@ -11,6 +11,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -60,6 +62,7 @@ class GameTest
         String out = output();
         assertTrue(out.contains("Welcome to the World of Zuul!"));
         assertTrue(out.contains("You are outside the main entrance of the university."));
+        assertTrue(out.contains("Items: umbrella(2kg)"));
         assertTrue(out.contains("You are in a lecture theater."));
         assertTrue(out.contains("Thank you for playing.  Good bye."));
     }
@@ -95,7 +98,7 @@ class GameTest
 
         game.play();
 
-        assertTrue(output().contains("Your command words are:\ngo  quit  help  \n"));
+        assertTrue(output().contains("Your command words are:\ngo  back  look  take  drop  items  eat  help  quit  \n"));
     }
 
     @Test
@@ -110,5 +113,115 @@ class GameTest
         String out = output();
         assertTrue(out.contains("There is no door!"));
         assertTrue(out.contains("Go where?"));
+    }
+
+    @Test
+    void lookShowsCurrentRoomItemsDuringPlay()
+    {
+        Game game = gameWithInput("go east\nlook\nquit\n");
+
+        game.play();
+
+        assertTrue(output().contains("Items: notes(1kg)"));
+    }
+
+    @Test
+    void playerStartsOutsideAndSharesCurrentRoom()
+    {
+        Game game = new Game();
+
+        assertSame(game.getCurrentRoom(), game.getPlayer().getCurrentRoom());
+        assertEquals("outside the main entrance of the university",
+                game.getCurrentRoom().getShortDescription());
+        assertEquals("freshman", game.getPlayer().getName());
+    }
+
+    @Test
+    void takeItemsDropFlowDuringPlay()
+    {
+        Game game = gameWithInput("take umbrella\nitems\ngo east\ndrop umbrella\nlook\nquit\n");
+
+        game.play();
+
+        String out = output();
+        assertTrue(out.contains("You pick up the umbrella(2kg)."));
+        assertTrue(out.contains("Items in this room: (none)"));
+        assertTrue(out.contains("Total: 2/10kg"));
+        assertTrue(out.contains("You drop the umbrella(2kg)."));
+        assertTrue(out.contains("Items: notes(1kg) umbrella(2kg)"));
+    }
+
+    @Test
+    void moveToRecordsHistoryAndGoBackReturnsToPreviousRoom()
+    {
+        Game game = new Game();
+        Room outside = game.getCurrentRoom();
+        Room lab = outside.getExit("south");
+
+        game.moveTo(lab);
+        assertSame(lab, game.getCurrentRoom());
+
+        assertSame(outside, game.goBack());
+        assertSame(outside, game.getCurrentRoom());
+        assertNull(game.goBack());
+    }
+
+    @Test
+    void goBackCanRetraceMultipleSteps()
+    {
+        Game game = new Game();
+        Room outside = game.getCurrentRoom();
+        Room lab = outside.getExit("south");
+        Room office = lab.getExit("east");
+
+        game.moveTo(lab);
+        game.moveTo(office);
+
+        assertSame(lab, game.goBack());
+        assertSame(outside, game.goBack());
+        assertNull(game.goBack());
+        assertSame(outside, game.getCurrentRoom());
+    }
+
+    @Test
+    void setCurrentRoomDoesNotRecordHistory()
+    {
+        Game game = new Game();
+        Room lab = game.getCurrentRoom().getExit("south");
+
+        game.setCurrentRoom(lab);
+
+        assertSame(lab, game.getCurrentRoom());
+        assertNull(game.goBack());
+        assertSame(lab, game.getCurrentRoom());
+    }
+
+    @Test
+    void backCommandRetracesStepsDuringPlay()
+    {
+        Game game = gameWithInput("go south\ngo east\nback\nback\nback\nquit\n");
+
+        game.play();
+
+        assertEquals("outside the main entrance of the university",
+                game.getCurrentRoom().getShortDescription());
+        String out = output();
+        assertTrue(out.contains("You retrace your steps."));
+        assertTrue(out.contains("You are in a computing lab."));
+        assertTrue(out.contains("You are already at the start; there is nowhere to go back to."));
+    }
+
+    @Test
+    void eatCookieFromGroundDuringPlayRaisesCapacity()
+    {
+        Game game = gameWithInput("go south\ngo east\neat cookie\nitems\nquit\n");
+
+        game.play();
+
+        String out = output();
+        assertTrue(out.contains("You eat the magic cookie. A warm feeling spreads through you."));
+        assertTrue(out.contains("Your carrying capacity is now 15kg."));
+        assertTrue(out.contains("Total: 0/15kg"));
+        assertNull(game.getCurrentRoom().findItem("cookie"));
     }
 }
